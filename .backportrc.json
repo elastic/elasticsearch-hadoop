@@ -1,0 +1,9 @@
+{
+  "upstream": "elastic/elasticsearch-hadoop",
+  "targetBranchChoices": ["main", "9.6", "9.5", "9.4", "8.19"],
+  "targetPRLabels": ["backport"],
+  "branchLabelMapping": {
+    "^v9.7.0$": "main",
+    "^v(\\d+).(\\d+).\\d+(?:-(?:alpha|beta|rc)\\d+)?$": "$1.$2"
+  }
+}
