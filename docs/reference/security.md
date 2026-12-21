@@ -35,7 +35,7 @@ Username/Password
 API key authentication
 :   You can configure [API key-based authentication](docs-content://deploy-manage/api-keys/elasticsearch-api-keys.md) using [custom HTTP request headers](/reference/configuration.md#_setting_http_request_headers).
 
-    To authenticate using an API key, set the `Authorization` header with your Base64-encoded API key (the `encoded` value returned when you [create an API key](https://www.elastic.co/docs/api/doc/elasticsearch/operation/operation-security-create-api-key)) as follows:
+    To authenticate using an API key, set the `Authorization` header with your Base64-encoded API key (the `encoded` value returned when you [create an API key](https://www.elastic.co/docs/api/elasticsearch/operation/operation-security-create-api-key)) as follows:
 
     ```ini
     es.net.http.header.Authorization = ApiKey VnVhQ2ZHY0JDZGJr...

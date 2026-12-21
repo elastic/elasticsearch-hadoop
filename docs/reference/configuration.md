@@ -71,7 +71,7 @@ es.resource.write = my-collection/{media_type}
 which would result in `Final Fantasy VI` indexed under `my-collection/game`, `Harry Potter` under `my-collection/book` and `Surfing With The Alien` under `my-collection/music`. For more information, please refer to the dedicated integration section.
 
 ::::{important}
-Dynamic resources are supported *only* for writing, for doing multi-index/type reads, use an appropriate [search query](https://www.elastic.co/docs/api/doc/elasticsearch/operation/operation-search).
+Dynamic resources are supported *only* for writing, for doing multi-index/type reads, use an appropriate [search query](https://www.elastic.co/docs/api/elasticsearch/operation/operation-search).
 ::::
 
 
@@ -121,7 +121,7 @@ Added in 2.2.
 :   Holds the query used for reading data from the specified `es.resource`. By default it is not set/empty, meaning the entire data under the specified index/type is returned. `es.query` can have three forms:
 
     uri query
-    :   using the form `?uri_query`, one can specify a [query string](https://www.elastic.co/docs/api/doc/elasticsearch/operation/operation-search). Notice the leading `?`.
+    :   using the form `?uri_query`, one can specify a [query string](https://www.elastic.co/docs/api/elasticsearch/operation/operation-search). Notice the leading `?`.
 
     query dsl
     :   using the form `query_dsl` - note the query dsl needs to start with `{` and end with `}` as mentioned [here](https://www.elastic.co/guide/en/elasticsearch/reference/current/search-request-body.html)
@@ -215,7 +215,7 @@ Added in 5.6.0.
 :   The document field/property name containing the document version. To specify a constant, use the `<CONSTANT>` format.
 
 `es.mapping.version.type` (default depends on `es.mapping.version`)
-:   Indicates the [type of versioning](https://www.elastic.co/docs/api/doc/elasticsearch/operation/operation-create) used. If `es.mapping.version` is undefined (default), its value is unspecified. If `es.mapping.version` is specified, its value becomes `external`.
+:   Indicates the [type of versioning](https://www.elastic.co/docs/api/elasticsearch/operation/operation-create) used. If `es.mapping.version` is undefined (default), its value is unspecified. If `es.mapping.version` is specified, its value becomes `external`.
 
 ::::{warning}
 Deprecated in 6.0.0.
@@ -379,7 +379,7 @@ es.read.field.as.array.include = foo.bar:3
 
 ### Update settings (when writing to {{es}}) [cfg-update]
 
-One using the `update` or `upsert` operation, additional settings (that mirror the [update](https://www.elastic.co/docs/api/doc/elasticsearch/operation/operation-update) API) are available:
+One using the `update` or `upsert` operation, additional settings (that mirror the [update](https://www.elastic.co/docs/api/elasticsearch/operation/operation-update) API) are available:
 
 `es.update.script.inline` (default none)
 :   Inline Script used for updating the document.
@@ -738,13 +738,13 @@ elasticsearch-hadoop allows proxy settings to be applied only to its connection 
 ### Serialization [configuration-serialization]
 
 `es.batch.size.bytes` (default 1mb)
-:   Size (in bytes) for batch writes using {{es}} [bulk](https://www.elastic.co/docs/api/doc/elasticsearch/operation/operation-bulk) API. Note the bulk size is allocated *per task* instance. Always multiply by the number of tasks within a Hadoop job to get the total bulk size at runtime hitting {{es}}.
+:   Size (in bytes) for batch writes using {{es}} [bulk](https://www.elastic.co/docs/api/elasticsearch/operation/operation-bulk) API. Note the bulk size is allocated *per task* instance. Always multiply by the number of tasks within a Hadoop job to get the total bulk size at runtime hitting {{es}}.
 
 `es.batch.size.entries` (default 1000)
-:   Size (in entries) for batch writes using {{es}} [bulk](https://www.elastic.co/docs/api/doc/elasticsearch/operation/operation-bulk) API - (0 disables it). Companion to `es.batch.size.bytes`, once one matches, the batch update is executed. Similar to the size, this setting is *per task* instance; it gets multiplied at runtime by the total number of Hadoop tasks running.
+:   Size (in entries) for batch writes using {{es}} [bulk](https://www.elastic.co/docs/api/elasticsearch/operation/operation-bulk) API - (0 disables it). Companion to `es.batch.size.bytes`, once one matches, the batch update is executed. Similar to the size, this setting is *per task* instance; it gets multiplied at runtime by the total number of Hadoop tasks running.
 
 `es.batch.write.refresh` (default true)
-:   Whether to invoke an [index refresh](https://www.elastic.co/docs/api/doc/elasticsearch/operation/operation-indices-refresh) or not after a bulk update has been completed. Note this is called only after the entire write (meaning multiple bulk updates) have been executed.
+:   Whether to invoke an [index refresh](https://www.elastic.co/docs/api/elasticsearch/operation/operation-indices-refresh) or not after a bulk update has been completed. Note this is called only after the entire write (meaning multiple bulk updates) have been executed.
 
 `es.batch.write.retry.count` (default 3)
 :   Number of retries for a given batch in case {{es}} is overloaded and data is rejected. Note that only the rejected data is retried. If there is still data rejected after the retries have been performed, the Hadoop job is cancelled (and fails). A negative value indicates infinite retries; be careful in setting this value as it can have unwanted side effects.
