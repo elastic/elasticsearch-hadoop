@@ -274,6 +274,8 @@ JavaEsSparkSQL.saveToEs(df, "spark/docs")
 ## Building the source
 
 Elasticsearch Hadoop uses [Gradle][] for its build system and it is not required to have it installed on your machine. By default (`gradlew`), it automatically builds the package and runs the unit tests. For integration testing, use the `integrationTests` task.
+
+Integration tests run Elasticsearch in Docker (via Testcontainers), so a running Docker daemon is required. By default they use the Elasticsearch version from `buildSrc/esh-version.properties`, matching the es-hadoop build: snapshot builds test against the latest Elasticsearch DRA snapshot, release builds against the released image on `docker.elastic.co` (or the DRA staging build if it is not published yet). Use `-Pes.version=<version>` to test against another version, or `-Ptests.fixture.es.enable=false` to use your own cluster.
 See `gradlew tasks` for more information.
 
 To create a distributable zip, run `gradlew distZip` from the command line; once completed you will find the jar in `build/libs`.

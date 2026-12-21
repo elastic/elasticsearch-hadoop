@@ -27,28 +27,4 @@ subprojects {
         distributionTasks.setEnabled(false)
     }
 
-    // We're gonna need the es build tools as part of the build scripts here to take advantage of
-    // all the fixture tasks. Add a build script dependency for it. Be sensitive of pulling it from
-    // a local repo if we're currently in the release manager (unlikely, but be future proof).
-    buildscript {
-        boolean localRepo = project.hasProperty("localRepo")
-        repositories {
-            gradlePluginPortal()
-            mavenCentral()
-            if (localRepo) {
-                // For some reason the root dirs all point to the buildSrc folder. The local Repo will be one above that.
-                flatDir { dirs new File(project.rootProject.rootDir, "localRepo") }
-            } else {
-                maven { url = "https://oss.sonatype.org/content/repositories/snapshots" }
-                maven { url = "https://snapshots.elastic.co/maven" }
-            }
-        }
-        dependencies {
-            if (localRepo) {
-                classpath ":build-tools:9.6.0"
-            } else {
-                classpath "org.elasticsearch.gradle:build-tools:9.6.0"
-            }
-        }
-    }
 }

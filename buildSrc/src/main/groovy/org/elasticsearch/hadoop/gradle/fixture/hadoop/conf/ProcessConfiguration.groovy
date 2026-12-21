@@ -19,7 +19,7 @@
 
 package org.elasticsearch.hadoop.gradle.fixture.hadoop.conf
 
-import org.elasticsearch.gradle.testclusters.ElasticsearchCluster
+import org.elasticsearch.hadoop.gradle.fixture.es.EsCluster
 import org.gradle.api.InvalidUserDataException
 import org.gradle.api.Project
 import org.gradle.api.Task
@@ -50,7 +50,7 @@ abstract class ProcessConfiguration {
     private String javaHome = null
     private String jvmArgs = ''
     private boolean debug = false
-    private ElasticsearchCluster elasticsearchCluster = null
+    private EsCluster elasticsearchCluster = null
 
     void addSystemProperty(String key, String value) {
         systemProperties.put(key, value)
@@ -198,11 +198,11 @@ abstract class ProcessConfiguration {
         return debug
     }
 
-    void useElasticsearchCluster(ElasticsearchCluster elasticsearchCluster) {
+    void useElasticsearchCluster(EsCluster elasticsearchCluster) {
         this.elasticsearchCluster = elasticsearchCluster
     }
 
-    ElasticsearchCluster getElasticsearchCluster() {
+    EsCluster getElasticsearchCluster() {
         if (this.elasticsearchCluster != null) {
             return this.elasticsearchCluster
         } else {

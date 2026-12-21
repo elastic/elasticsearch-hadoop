@@ -20,8 +20,6 @@ if (JavaVersion.current() < JavaVersion.VERSION_11) {
  * Configure Project Versions
  */
 
-boolean localRepo = project.hasProperty("localRepo")
-
 Properties props = new Properties()
 props.load(project.file('esh-version.properties').newDataInputStream())
 String eshVersion = props.getProperty('eshadoop')
@@ -51,14 +49,6 @@ props.put("elasticsearch", esVersion)
 repositories {
     gradlePluginPortal()
     mavenCentral()
-    // For Elasticsearch snapshots.
-    if (localRepo) {
-        // For some reason the root dirs all point to the buildSrc folder. The local Repo will be one above that.
-        flatDir { dirs new File(project.rootDir, "../localRepo") }
-    } else {
-        maven { url = "https://oss.sonatype.org/content/repositories/snapshots" }
-        maven { url = "https://snapshots.elastic.co/maven" }
-    }
 }
 
 dependencies {
@@ -66,17 +56,13 @@ dependencies {
     compileOnly localGroovy()
 
     // Required for dependency licenses task
-    implementation 'org.apache.rat:apache-rat:0.11'
+    // Not the apache-rat uber jar: it bundles old commons-io/commons-compress classes that break Testcontainers
+    implementation 'org.apache.rat:apache-rat-tasks:0.11'
     implementation 'commons-codec:commons-codec:1.12'
     implementation 'com.gradleup.nmcp:nmcp:1.6.2'
 
-    // build-tools is pinned to the latest public release so the build does not depend on a same-version
-    // Elasticsearch build. -PlocalRepo only overrides where the jar is resolved from.
-    if (localRepo) {
-        implementation ":build-tools:9.6.0"
-    } else {
-        implementation "org.elasticsearch.gradle:build-tools:9.6.0"
-    }
+    // Runs the Elasticsearch test cluster in Docker
+    implementation 'org.testcontainers:testcontainers:2.0.5'
 }
 
 // write the updated properties to a temp property file

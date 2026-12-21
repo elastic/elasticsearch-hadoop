@@ -19,7 +19,6 @@
 
 package org.elasticsearch.hadoop.gradle
 
-import org.elasticsearch.gradle.testclusters.StandaloneRestIntegTestTask
 import org.elasticsearch.hadoop.gradle.buildtools.DependenciesInfoPlugin
 import org.elasticsearch.hadoop.gradle.buildtools.DependencyLicensesTask
 import org.elasticsearch.hadoop.gradle.buildtools.LicenseHeadersTask
@@ -788,7 +787,7 @@ class BuildPlugin implements Plugin<Project> {
             itestJar.from(itestSourceSet.output)
         }
 
-        Test integrationTest = project.tasks.create(itestTaskName, StandaloneRestIntegTestTask.class)
+        Test integrationTest = project.tasks.create(itestTaskName, Test.class)
 
         itestJar.configure { Jar jar ->
             integrationTest.doFirst {
