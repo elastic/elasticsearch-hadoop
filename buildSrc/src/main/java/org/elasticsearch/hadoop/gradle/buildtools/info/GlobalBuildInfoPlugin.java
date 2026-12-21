@@ -18,7 +18,7 @@
  */
 package org.elasticsearch.hadoop.gradle.buildtools.info;
 
-import org.elasticsearch.gradle.OS;
+import org.elasticsearch.hadoop.gradle.buildtools.OS;
 import org.elasticsearch.hadoop.gradle.buildtools.Util;
 import org.gradle.api.GradleException;
 import org.gradle.api.JavaVersion;

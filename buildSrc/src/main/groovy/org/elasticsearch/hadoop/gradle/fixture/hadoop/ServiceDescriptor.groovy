@@ -19,7 +19,7 @@
 
 package org.elasticsearch.hadoop.gradle.fixture.hadoop
 
-import org.elasticsearch.gradle.Version
+import org.elasticsearch.hadoop.gradle.buildtools.Version
 import org.elasticsearch.hadoop.gradle.fixture.hadoop.conf.InstanceConfiguration
 import org.elasticsearch.hadoop.gradle.fixture.hadoop.conf.ServiceConfiguration
 import org.gradle.api.Task

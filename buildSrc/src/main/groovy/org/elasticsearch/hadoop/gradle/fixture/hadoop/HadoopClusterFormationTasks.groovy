@@ -19,8 +19,8 @@
 
 package org.elasticsearch.hadoop.gradle.fixture.hadoop
 
-import org.elasticsearch.gradle.OS
-import org.elasticsearch.gradle.Version
+import org.elasticsearch.hadoop.gradle.buildtools.OS
+import org.elasticsearch.hadoop.gradle.buildtools.Version
 import org.elasticsearch.gradle.testclusters.DefaultTestClustersTask
 import org.elasticsearch.hadoop.gradle.buildtools.Fixture
 import org.elasticsearch.hadoop.gradle.buildtools.FixtureProcesses

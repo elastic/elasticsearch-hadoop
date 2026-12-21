@@ -19,7 +19,7 @@
 
 package org.elasticsearch.hadoop.gradle.fixture.hadoop
 
-import org.elasticsearch.gradle.OS
+import org.elasticsearch.hadoop.gradle.buildtools.OS
 import org.elasticsearch.gradle.testclusters.ElasticsearchCluster
 import org.elasticsearch.hadoop.gradle.util.WaitForURL
 import org.elasticsearch.hadoop.gradle.fixture.hadoop.conf.InstanceConfiguration

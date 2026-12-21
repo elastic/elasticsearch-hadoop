@@ -45,9 +45,9 @@ subprojects {
         }
         dependencies {
             if (localRepo) {
-                classpath ":build-tools:${buildToolsVersion}"
+                classpath ":build-tools:9.6.0"
             } else {
-                classpath "org.elasticsearch.gradle:build-tools:${project.ext.buildToolsVersion}"
+                classpath "org.elasticsearch.gradle:build-tools:9.6.0"
             }
         }
     }

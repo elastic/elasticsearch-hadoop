@@ -19,8 +19,8 @@
 
 package org.elasticsearch.hadoop.gradle.fixture.hadoop.services
 
-import org.elasticsearch.gradle.OS
-import org.elasticsearch.gradle.Version
+import org.elasticsearch.hadoop.gradle.buildtools.OS
+import org.elasticsearch.hadoop.gradle.buildtools.Version
 import org.elasticsearch.hadoop.gradle.fixture.hadoop.ConfigFormats
 import org.elasticsearch.hadoop.gradle.fixture.hadoop.RoleDescriptor
 import org.elasticsearch.hadoop.gradle.fixture.hadoop.ServiceDescriptor

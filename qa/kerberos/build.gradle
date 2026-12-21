@@ -45,8 +45,6 @@ tasks.withType(ScalaCompile) { ScalaCompile task ->
     task.targetCompatibility = project.ext.minimumRuntimeVersion
 }
 
-boolean localRepo = project.hasProperty("localRepo")
-
 // Gradle's java library plugin adds a variant to each project that offers the classes dir as an artifact that can be 
 // used in other projects instead of requiring a jar operation to happen. Kerberos depends on the spark integration to 
 // compile some code, but due to how the current spark compilation works it's likely that the classes directory in the 
@@ -103,12 +101,7 @@ if (disableTests) {
     // in the file path on CI.
     Test integrationTest = project.tasks.findByName('integrationTest') as Test
     integrationTest.setEnabled(false)
-} else if (!localRepo) {
-    // We don't want to attempt compiling integration or test code when using a local repo because it depends on
-    // the elasticsearch jar which will not be reachable.
-    // Additionally, when using a local repo, the esCluster plugin is not applied, and thus, cannot be referenced in the
-    // build script.
-    
+} else {
     // =============================================================================
     // Kerberos configuration
     // =============================================================================
