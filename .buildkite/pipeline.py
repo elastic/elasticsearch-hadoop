@@ -87,52 +87,20 @@ for sparkVersion, variants in groupingsBySparkVersion.items():
         )
 
 if os.environ.get("ENABLE_DRA_WORKFLOW") == "true":
-    with open("buildSrc/esh-version.properties") as _vf:
-        stack_version = next(
-            line.split("=", 1)[1].strip()
-            for line in _vf
-            if line.startswith("eshadoop")
-        )
-    DRA_PREP_VERSION = "v0.1.8"
-
+    # Publishing to GCS requires a pipeline slug allowlisted in infra
+    # (dra_build_snapshot_pipeline_slugs), which on-merge is not. Delegate the
+    # DRA build and publish to the dra-workflow pipeline once intake succeeded.
     pipeline["steps"].append({"wait": None})
 
     pipeline["steps"].append(
         {
-            "label": ":gradle: DRA Build",
-            "key": "dra-build",
-            "command": ".buildkite/dra.sh",
-            "timeout_in_minutes": 60,
-            "agents": {"useVault": "true"},
-            "env": {
-                "USE_MAVEN_GPG": "true",
-                "USE_MAVEN_S3_CREDENTIALS": "true",
-                "DRA_WORKFLOW": "snapshot",
-            },
-            "plugins": [
-                {
-                    f"elastic/dra-prep#{DRA_PREP_VERSION}": {
-                        "product_id": "elasticsearch-hadoop",
-                        "stack_version": stack_version,
-                        "workflow": "snapshot",
-                    }
-                }
-            ],
-        }
-    )
-
-    pipeline["steps"].append(
-        {
-            "label": f":pipeline: DRA processing for elasticsearch-hadoop / {stack_version} / snapshot",
-            "trigger": "unified-release-dra-processing",
+            "label": ":pipeline: Trigger DRA snapshot workflow",
+            "trigger": "elasticsearch-hadoop-dra-workflow",
             "async": True,
-            "depends_on": "dra-build",
             "build": {
-                "env": {
-                    "DRA_PRODUCT_ID": "elasticsearch-hadoop",
-                    "DRA_STACK_VERSION": stack_version,
-                    "DRA_WORKFLOW": "snapshot",
-                }
+                "branch": os.environ.get("BUILDKITE_BRANCH", "main"),
+                "commit": os.environ.get("BUILDKITE_COMMIT", "HEAD"),
+                "env": {"DRA_WORKFLOW": "snapshot"},
             },
         }
     )
