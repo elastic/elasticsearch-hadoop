@@ -98,8 +98,8 @@ if os.environ.get("ENABLE_DRA_WORKFLOW") == "true":
             "trigger": "elasticsearch-hadoop-dra-workflow",
             "async": True,
             "build": {
-                "branch": os.environ.get("BUILDKITE_BRANCH", "main"),
-                "commit": os.environ.get("BUILDKITE_COMMIT", "HEAD"),
+                "branch": os.environ["BUILDKITE_BRANCH"],
+                "commit": os.environ["BUILDKITE_COMMIT"],
                 "env": {"DRA_WORKFLOW": "snapshot"},
             },
         }
