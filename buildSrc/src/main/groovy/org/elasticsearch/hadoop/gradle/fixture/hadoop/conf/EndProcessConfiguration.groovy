@@ -19,7 +19,7 @@
 
 package org.elasticsearch.hadoop.gradle.fixture.hadoop.conf
 
-import org.elasticsearch.gradle.testclusters.ElasticsearchCluster
+import org.elasticsearch.hadoop.gradle.fixture.es.EsCluster
 import org.gradle.api.Project
 
 /**
@@ -87,7 +87,7 @@ class EndProcessConfiguration extends ProcessConfiguration {
     }
 
     @Override
-    ElasticsearchCluster getElasticsearchCluster() {
+    EsCluster getElasticsearchCluster() {
         return null
     }
 }

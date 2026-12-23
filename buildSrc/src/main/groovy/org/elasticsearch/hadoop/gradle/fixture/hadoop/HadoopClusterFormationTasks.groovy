@@ -19,9 +19,8 @@
 
 package org.elasticsearch.hadoop.gradle.fixture.hadoop
 
-import org.elasticsearch.gradle.OS
-import org.elasticsearch.gradle.Version
-import org.elasticsearch.gradle.testclusters.DefaultTestClustersTask
+import org.elasticsearch.hadoop.gradle.buildtools.OS
+import org.elasticsearch.hadoop.gradle.buildtools.Version
 import org.elasticsearch.hadoop.gradle.buildtools.Fixture
 import org.elasticsearch.hadoop.gradle.buildtools.FixtureProcesses
 import org.elasticsearch.hadoop.gradle.buildtools.LoggedExec
@@ -326,10 +325,10 @@ class HadoopClusterFormationTasks {
 
     static Task configureWriteConfigTask(String name, Project project, Task setup, InstanceInfo node) {
         // Add all node level configs to node Configuration
-        return project.tasks.create(name: name, type: DefaultTestClustersTask, dependsOn: setup) {
+        return project.tasks.create(name: name, type: DefaultTask, dependsOn: setup) {
             group = 'hadoopFixture'
             if (node.elasticsearchCluster != null) {
-                useCluster(node.elasticsearchCluster)
+                node.elasticsearchCluster.usedBy(it)
             }
             doFirst {
                 // Write each config file needed

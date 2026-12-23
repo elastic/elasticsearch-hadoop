@@ -16,5 +16,4 @@ metastore_db
 /mr/src/main/resources/esh-build.properties
 /spark/keyvaluerdd.parquet
 out/
-localRepo/
 .vscode

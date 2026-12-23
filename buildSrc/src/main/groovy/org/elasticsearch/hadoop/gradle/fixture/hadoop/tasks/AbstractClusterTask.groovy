@@ -19,13 +19,14 @@
 
 package org.elasticsearch.hadoop.gradle.fixture.hadoop.tasks
 
-import org.elasticsearch.gradle.testclusters.DefaultTestClustersTask
+import org.elasticsearch.hadoop.gradle.fixture.es.EsCluster
+import org.gradle.api.DefaultTask
 import org.elasticsearch.hadoop.gradle.fixture.hadoop.conf.HadoopClusterConfiguration
 import org.elasticsearch.hadoop.gradle.fixture.hadoop.conf.InstanceConfiguration
 import org.gradle.api.tasks.Input
 import org.gradle.api.tasks.Optional
 
-abstract class AbstractClusterTask extends DefaultTestClustersTask {
+abstract class AbstractClusterTask extends DefaultTask {
 
     @Input
     HadoopClusterConfiguration clusterConfiguration
@@ -37,6 +38,11 @@ abstract class AbstractClusterTask extends DefaultTestClustersTask {
     AbstractClusterTask() {
         super()
         this.clusterConfiguration = project.extensions.findByName('hadoopFixture') as HadoopClusterConfiguration
+    }
+
+    /** Starts the given Elasticsearch cluster before this task runs. */
+    void useCluster(EsCluster cluster) {
+        cluster.usedBy(this)
     }
 
     void runOn(InstanceConfiguration instance) {

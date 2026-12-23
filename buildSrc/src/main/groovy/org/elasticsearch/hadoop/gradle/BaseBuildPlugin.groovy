@@ -103,12 +103,9 @@ class BaseBuildPlugin implements Plugin<Project> {
 
             project.rootProject.ext.eshadoopVersion = EshVersionProperties.ESHADOOP_VERSION
             project.rootProject.ext.elasticsearchVersion = EshVersionProperties.ELASTICSEARCH_VERSION
-            project.rootProject.ext.luceneVersion = EshVersionProperties.LUCENE_VERSION
-            project.rootProject.ext.buildToolsVersion = EshVersionProperties.BUILD_TOOLS_VERSION
-            project.rootProject.ext.versions = EshVersionProperties.VERSIONS
             project.rootProject.ext.versionsConfigured = true
 
-            println "Testing against Elasticsearch [${project.rootProject.ext.elasticsearchVersion}] with Lucene [${project.rootProject.ext.luceneVersion}]"
+            println "Testing against Elasticsearch [${project.rootProject.ext.elasticsearchVersion}]"
 
             println "Using Gradle [${project.gradle.gradleVersion}]"
 
@@ -135,9 +132,6 @@ class BaseBuildPlugin implements Plugin<Project> {
         }
         project.ext.eshadoopVersion = project.rootProject.ext.eshadoopVersion
         project.ext.elasticsearchVersion = project.rootProject.ext.elasticsearchVersion
-        project.ext.luceneVersion = project.rootProject.ext.luceneVersion
-        project.ext.buildToolsVersion = project.rootProject.ext.buildToolsVersion
-        project.ext.versions = project.rootProject.ext.versions
         project.ext.hadoopVersion = project.rootProject.ext.hadoopVersion
         project.ext.hadoopClient = project.rootProject.ext.hadoopClient
         project.version = project.rootProject.version
@@ -173,24 +167,5 @@ class BaseBuildPlugin implements Plugin<Project> {
         project.repositories.maven { url = "https://artifacts.elastic.co/maven/" } // default
         project.repositories.maven { url = "https://oss.sonatype.org/content/groups/public/" } // oss-only
 
-        // Add Ivy repos in order to pull Elasticsearch distributions that have bundled JDKs
-        for (String repo : ['snapshots', 'artifacts']) {
-            project.repositories.ivy {
-                url = "https://${repo}.elastic.co/downloads"
-                patternLayout {
-                    artifact "elasticsearch/[module]-[revision](-[classifier]).[ext]"
-                }
-            }
-        }
-
-        // For Lucene Snapshots, Use the lucene version interpreted from elasticsearch-build-tools version file.
-        if (project.ext.luceneVersion.contains('-snapshot')) {
-            // Extract the revision number of the snapshot via regex:
-            String revision = (project.ext.luceneVersion =~ /\w+-snapshot-([a-z0-9]+)/)[0][1]
-            project.repositories.maven {
-                name = 'lucene-snapshots'
-                url = "https://s3.amazonaws.com/download.elasticsearch.org/lucenesnapshots/${revision}"
-            }
-        }
     }
 }

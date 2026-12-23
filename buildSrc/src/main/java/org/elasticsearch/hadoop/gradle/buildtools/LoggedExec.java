@@ -18,7 +18,6 @@
  */
 package org.elasticsearch.hadoop.gradle.buildtools;
 
-import org.elasticsearch.gradle.FileSystemOperationsAware;
 import org.gradle.api.Action;
 import org.gradle.api.GradleException;
 import org.gradle.api.Task;
@@ -50,7 +49,7 @@ import java.util.regex.Pattern;
  * A wrapper around gradle's Exec task to capture output and log on error.
  */
 @SuppressWarnings("unchecked")
-public abstract class LoggedExec extends Exec implements FileSystemOperationsAware {
+public abstract class LoggedExec extends Exec {
 
     private static final Logger LOGGER = Logging.getLogger(LoggedExec.class);
     private Consumer<Logger> outputLogger;
@@ -156,7 +155,6 @@ public abstract class LoggedExec extends Exec implements FileSystemOperationsAwa
         }
     }
 
-    @Override
     public WorkResult delete(Object... objects) {
         return fileSystemOperations.delete(d -> d.delete(objects));
     }

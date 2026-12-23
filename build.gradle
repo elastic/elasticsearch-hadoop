@@ -1,10 +1,9 @@
 import org.elasticsearch.hadoop.gradle.buildtools.ConcatFilesTask
 import java.lang.management.ManagementFactory;
 import java.time.LocalDateTime;
-import org.elasticsearch.gradle.VersionProperties
 
-import org.elasticsearch.gradle.Architecture
-import org.elasticsearch.gradle.OS
+import org.elasticsearch.hadoop.gradle.buildtools.Architecture
+import org.elasticsearch.hadoop.gradle.buildtools.OS
 import static org.elasticsearch.hadoop.gradle.util.CiUtils.safeName
 
 import java.lang.management.ManagementFactory
@@ -37,7 +36,7 @@ tasks.named('nmcpZipAggregation').configure {
     archiveFileName.unset();
     archiveBaseName.set("elasticsearch-hadoop-maven-aggregation")
     destinationDirectory.set(layout.buildDirectory.dir("distributions"));
-    archiveVersion.set(VersionProperties.elasticsearch)
+    archiveVersion.set(project.version.toString())
 }
 
 allprojects {
