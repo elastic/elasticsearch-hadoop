@@ -31,6 +31,7 @@ import org.elasticsearch.hadoop.cfg.Settings;
 import org.elasticsearch.hadoop.rest.Request;
 import org.elasticsearch.hadoop.rest.SimpleRequest;
 import org.elasticsearch.hadoop.thirdparty.apache.commons.httpclient.ConnectTimeoutException;
+import org.elasticsearch.hadoop.thirdparty.apache.commons.httpclient.URI;
 import org.elasticsearch.hadoop.thirdparty.apache.commons.httpclient.params.HttpConnectionParams;
 import org.elasticsearch.hadoop.thirdparty.apache.commons.httpclient.protocol.Protocol;
 import org.elasticsearch.hadoop.thirdparty.apache.commons.httpclient.protocol.ProtocolSocketFactory;
@@ -133,5 +134,23 @@ public class CommonsHttpTransportTests {
             return;
         }
         fail("Should not be able to connect to TEST_NET_1");
+    }
+
+    @Test
+    public void testEscapeUriKeepsIpv6Brackets() throws Exception {
+        assertEquals("http://[2001:db8::10]:9200", CommonsHttpTransport.escapeUri("[2001:db8::10]:9200", false));
+        assertEquals("https://[2001:db8::10]:9200", CommonsHttpTransport.escapeUri("[2001:db8::10]:9200", true));
+        assertEquals("http://[2001:db8::10]:9200/a%7Cb", CommonsHttpTransport.escapeUri("http://[2001:db8::10]:9200/a|b", false));
+
+        URI uri = new URI(CommonsHttpTransport.escapeUri("[2001:db8::10]:9200", false), false);
+        assertEquals("[2001:db8::10]", uri.getHost());
+        assertEquals(9200, uri.getPort());
+    }
+
+    @Test
+    public void testEscapeUriUnchangedForIpv4AndNames() {
+        assertEquals("http://192.0.2.10:9200", CommonsHttpTransport.escapeUri("192.0.2.10:9200", false));
+        assertEquals("https://es.example.org:9200", CommonsHttpTransport.escapeUri("es.example.org:9200", true));
+        assertEquals("http://es.example.org:9200/a%7Cb", CommonsHttpTransport.escapeUri("http://es.example.org:9200/a|b", false));
     }
 }

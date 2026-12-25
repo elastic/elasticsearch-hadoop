@@ -18,7 +18,7 @@
  */
 package org.elasticsearch.hadoop.util;
 
-import org.elasticsearch.hadoop.EsHadoopIllegalStateException;
+import org.elasticsearch.hadoop.EsHadoopIllegalArgumentException;
 import org.elasticsearch.hadoop.serialization.json.BackportedJsonStringEncoder;
 import org.elasticsearch.hadoop.thirdparty.codehaus.jackson.io.JsonStringEncoder;
 
@@ -66,6 +66,7 @@ public abstract class StringUtils {
 
         @Override
         public String toString() {
+            // ip carries brackets for IPv6 (see parseIpAddress)
             return (port > 0 ? ip + ":" + port : ip);
         }
     }
@@ -427,31 +428,63 @@ public abstract class StringUtils {
     }
 
     public static IpAndPort parseIpAddress(String httpAddr) {
-        // strip ip address - regex would work but it's overkill
-
-        // there are four formats - ip:port, hostname/ip:port or [/ip:port] and [hostname/ip:port]
-        // first the ip is normalized
-        if (httpAddr.contains("/")) {
-            int startIp = httpAddr.indexOf("/") + 1;
-            int endIp = httpAddr.indexOf("]");
-            if (endIp < 0) {
-                endIp = httpAddr.length();
+        // formats: ip:port, hostname/ip:port, [/ip:port] and [hostname/ip:port] (ES 1.x, e.g. inet[/1.2.3.4:9200]);
+        // IPv6 addresses are bracketed: [2001:db8::1]:9200, hostname/[2001:db8::1]:9200
+        String addr = httpAddr;
+        int slash = addr.indexOf("/");
+        if (slash >= 0) {
+            // an opening bracket before the slash is the ES 1.x wrapper, not an IPv6 bracket
+            boolean wrapped = addr.lastIndexOf('[', slash) >= 0;
+            addr = addr.substring(slash + 1);
+            if (wrapped && addr.endsWith("]")) {
+                addr = addr.substring(0, addr.length() - 1);
             }
-            if (startIp < 0) {
-                throw new EsHadoopIllegalStateException("Cannot parse http address " + httpAddr);
-            }
-            httpAddr = httpAddr.substring(startIp, endIp);
         }
 
-        // then split
-        int portIndex = httpAddr.lastIndexOf(":");
-
-        if (portIndex > 0) {
-            String ip = httpAddr.substring(0, portIndex);
-            int port = Integer.valueOf(httpAddr.substring(portIndex + 1));
-            return new IpAndPort(ip, port);
+        String[] hostAndPort = splitHostAndPort(addr);
+        String ip = isIpv6Literal(hostAndPort[0]) ? "[" + hostAndPort[0] + "]" : hostAndPort[0];
+        if (hostAndPort[1] != null) {
+            return new IpAndPort(ip, Integer.valueOf(hostAndPort[1]));
         }
-        return new IpAndPort(httpAddr);
+        return new IpAndPort(ip);
+    }
+
+    /**
+     * Splits {@code host:port}, {@code [ipv6]:port}, {@code [ipv6]}, {@code ipv6} and {@code host} (RFC 3986).
+     * Returns the host without brackets and the port, or {@code null} if no port is given.
+     */
+    public static String[] splitHostAndPort(String hostAndPort) {
+        if (hostAndPort.startsWith("[")) {
+            int close = hostAndPort.indexOf(']');
+            if (close < 0) {
+                throw new EsHadoopIllegalArgumentException("Invalid IPv6 address (missing ']'): " + hostAndPort);
+            }
+            String host = hostAndPort.substring(1, close);
+            String rest = hostAndPort.substring(close + 1);
+            String port = rest.startsWith(":") && rest.length() > 1 ? rest.substring(1) : null;
+            return new String[] { host, port };
+        }
+        int first = hostAndPort.indexOf(':');
+        if (first < 0) {
+            return new String[] { hostAndPort, null };
+        }
+        if (first != hostAndPort.lastIndexOf(':')) {
+            // more than one colon and no brackets: an IPv6 literal without port
+            return new String[] { hostAndPort, null };
+        }
+        String port = first + 1 < hostAndPort.length() ? hostAndPort.substring(first + 1) : null;
+        return new String[] { hostAndPort.substring(0, first), port };
+    }
+
+    /** Joins host and port, putting IPv6 literals in brackets (RFC 3986). */
+    public static String formatHostAndPort(String host, String port) {
+        String h = isIpv6Literal(host) && !host.startsWith("[") ? "[" + host + "]" : host;
+        return port != null ? h + ":" + port : h;
+    }
+
+    /** True for IPv6 literals with or without brackets; host names never contain a colon. */
+    public static boolean isIpv6Literal(String host) {
+        return host != null && host.indexOf(':') >= 0;
     }
 
     public static String stripFieldNameSourcePrefix(String fieldName) {

@@ -96,6 +96,73 @@ public class SettingsUtilsTest {
     }
 
     @Test
+    public void testIpv6WithPort() throws Exception {
+        Properties props = new Properties();
+        props.setProperty("es.nodes", "[2001:db8::10]:9200");
+        props.setProperty("es.port", "9800");
+        props.setProperty("es.nodes.discovery", "false");
+
+        PropertiesSettings settings = new PropertiesSettings(props);
+        List<String> nodes = SettingsUtils.discoveredOrDeclaredNodes(settings);
+        assertThat(nodes.size(), equalTo(1));
+        assertThat("[2001:db8::10]:9200", equalTo(nodes.get(0)));
+    }
+
+    @Test
+    public void testIpv6WithoutPortFallingBackToDefault() throws Exception {
+        Properties props = new Properties();
+        props.setProperty("es.nodes", "[2001:db8::10]");
+        props.setProperty("es.port", "9800");
+        props.setProperty("es.nodes.discovery", "false");
+
+        PropertiesSettings settings = new PropertiesSettings(props);
+        List<String> nodes = SettingsUtils.discoveredOrDeclaredNodes(settings);
+        assertThat(nodes.size(), equalTo(1));
+        assertThat("[2001:db8::10]:9800", equalTo(nodes.get(0)));
+    }
+
+    @Test
+    public void testIpv6WithoutBracketsFallingBackToDefault() throws Exception {
+        Properties props = new Properties();
+        props.setProperty("es.nodes", "2001:db8::10");
+        props.setProperty("es.port", "9800");
+        props.setProperty("es.nodes.discovery", "false");
+
+        PropertiesSettings settings = new PropertiesSettings(props);
+        List<String> nodes = SettingsUtils.discoveredOrDeclaredNodes(settings);
+        assertThat(nodes.size(), equalTo(1));
+        assertThat("[2001:db8::10]:9800", equalTo(nodes.get(0)));
+    }
+
+    @Test
+    public void testIpv6WithoutPortAndNoResolution() throws Exception {
+        Properties props = new Properties();
+        props.setProperty("es.nodes", "[2001:db8::10]");
+        props.setProperty("es.port", "9800");
+        props.setProperty("es.nodes.discovery", "false");
+        props.setProperty("es.nodes.resolve.hostname", "false");
+
+        PropertiesSettings settings = new PropertiesSettings(props);
+        List<String> nodes = SettingsUtils.discoveredOrDeclaredNodes(settings);
+        assertThat(nodes.size(), equalTo(1));
+        assertThat("[2001:db8::10]:9800", equalTo(nodes.get(0)));
+    }
+
+    @Test
+    public void testIpv6WithSchemaAndNoResolution() throws Exception {
+        Properties props = new Properties();
+        props.setProperty("es.nodes", "https://[2001:db8::10]");
+        props.setProperty("es.port", "9800");
+        props.setProperty("es.nodes.discovery", "false");
+        props.setProperty("es.nodes.resolve.hostname", "false");
+
+        PropertiesSettings settings = new PropertiesSettings(props);
+        List<String> nodes = SettingsUtils.discoveredOrDeclaredNodes(settings);
+        assertThat(nodes.size(), equalTo(1));
+        assertThat("https://[2001:db8::10]:9800", equalTo(nodes.get(0)));
+    }
+
+    @Test
     public void testGetArrayIncludes() throws Exception {
         Properties props = new Properties();
         props.setProperty("es.read.field.as.array.include", "a:4");

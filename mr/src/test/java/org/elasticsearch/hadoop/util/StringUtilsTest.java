@@ -52,6 +52,44 @@ public class StringUtilsTest {
     }
 
     @Test
+    public void testParseIpv6() {
+        StringUtils.IpAndPort actual = StringUtils.parseIpAddress("[2001:db8::10]:9200");
+        assertEquals("[2001:db8::10]", actual.ip);
+        assertEquals(9200, actual.port);
+    }
+
+    @Test
+    public void testParseIpv6WithHostName() {
+        StringUtils.IpAndPort actual = StringUtils.parseIpAddress("es1/[2001:db8::10]:9200");
+        assertEquals("[2001:db8::10]", actual.ip);
+        assertEquals(9200, actual.port);
+        assertEquals("[2001:db8::10]:9200", actual.toString());
+    }
+
+    @Test
+    public void testParseIpv6InEs1xWithHostName() {
+        StringUtils.IpAndPort actual = StringUtils.parseIpAddress("inet[es1/[2001:db8::10]:9200]");
+        assertEquals("[2001:db8::10]", actual.ip);
+        assertEquals(9200, actual.port);
+    }
+
+    @Test
+    public void testSplitHostAndPort() {
+        assertArrayEquals(new String[] { "es1", "9200" }, StringUtils.splitHostAndPort("es1:9200"));
+        assertArrayEquals(new String[] { "es1", null }, StringUtils.splitHostAndPort("es1"));
+        assertArrayEquals(new String[] { "2001:db8::10", "9200" }, StringUtils.splitHostAndPort("[2001:db8::10]:9200"));
+        assertArrayEquals(new String[] { "2001:db8::10", null }, StringUtils.splitHostAndPort("[2001:db8::10]"));
+        assertArrayEquals(new String[] { "2001:db8::10", null }, StringUtils.splitHostAndPort("2001:db8::10"));
+    }
+
+    @Test
+    public void testFormatHostAndPort() {
+        assertEquals("es1:9200", StringUtils.formatHostAndPort("es1", "9200"));
+        assertEquals("[2001:db8::10]:9200", StringUtils.formatHostAndPort("2001:db8::10", "9200"));
+        assertEquals("[2001:db8::10]:9200", StringUtils.formatHostAndPort("[2001:db8::10]", "9200"));
+    }
+
+    @Test
     public void testSingularIndexNames() {
         assertTrue(StringUtils.isValidSingularIndexName("abcdefg"));
         assertTrue(StringUtils.isValidSingularIndexName("\uD840\uDE13")); // HTTP Encode: %F0%A0%88%93

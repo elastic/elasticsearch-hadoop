@@ -49,17 +49,19 @@ public abstract class SettingsUtils {
     }
 
     private static String qualifyNode(String node, int defaultPort) {
-        int index = node.lastIndexOf(':');
-        if (index > 0) {
-            if (index + 1 < node.length()) {
-                // the port is already in the node
-                if (Character.isDigit(node.charAt(index + 1))) {
-                    return node;
-                }
-            }
+        String schema = StringUtils.EMPTY;
+        String hostAndPort = node;
+        int schemaIndex = node.indexOf("://");
+        if (schemaIndex >= 0) {
+            schema = node.substring(0, schemaIndex + 3);
+            hostAndPort = node.substring(schemaIndex + 3);
         }
-
-        return node + ":" + defaultPort;
+        String[] parts = StringUtils.splitHostAndPort(hostAndPort);
+        String port = parts[1];
+        if (port == null || !Character.isDigit(port.charAt(0))) {
+            port = String.valueOf(defaultPort);
+        }
+        return schema + StringUtils.formatHostAndPort(parts[0], port);
     }
 
     private static String resolveHostToIpIfNecessary(String host) {
@@ -71,13 +73,12 @@ public abstract class SettingsUtils {
             schema = host.substring(0, index);
             host = host.substring(index + schemaDelimiter.length());
         }
-        int index = host.lastIndexOf(':');
-        String name = index > 0 ? host.substring(0, index) : host;
-        // if the port is specified, include the ":"
-        String port = index > 0 ? host.substring(index) : "";
-        if (StringUtils.hasLetter(name)) {
+        String[] parts = StringUtils.splitHostAndPort(host);
+        String name = parts[0];
+        // IP literals are not resolved; hex digits of IPv6 literals are letters, too
+        if (StringUtils.hasLetter(name) && !StringUtils.isIpv6Literal(name)) {
             try {
-                String hostAddress = InetAddress.getByName(name).getHostAddress() + port;
+                String hostAddress = StringUtils.formatHostAndPort(InetAddress.getByName(name).getHostAddress(), parts[1]);
                 return StringUtils.hasText(schema) ? schema + schemaDelimiter + hostAddress : hostAddress;
             } catch (UnknownHostException ex) {
                 throw new EsHadoopIllegalArgumentException("Cannot resolve ip for hostname: " + name);
