@@ -781,9 +781,14 @@ public class CommonsHttpTransport implements Transport, StatsAware {
         }
     }
 
-    private static String escapeUri(String uri, boolean ssl) {
+    static String escapeUri(String uri, boolean ssl) {
+        // the brackets of an IPv6 literal are part of the host (RFC 3986, section 3.2.2) and must not be escaped,
+        // otherwise the host is cut at its first colon
+        int schemaIndex = uri.indexOf("://");
+        int hostIndex = schemaIndex < 0 ? 0 : schemaIndex + 3;
+        int hostEnd = uri.startsWith("[", hostIndex) ? uri.indexOf(']', hostIndex) + 1 : 0;
         // escape the uri right away
-        String escaped = HttpEncodingTools.encodeUri(uri);
+        String escaped = uri.substring(0, hostEnd) + HttpEncodingTools.encodeUri(uri.substring(hostEnd));
         return escaped.contains("://") ? escaped : (ssl ? "https://" : "http://") + escaped;
     }
 
