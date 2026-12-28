@@ -176,6 +176,11 @@ We recommend using query dsl externalized in a file, included within the job jar
 
 
 ::::{note}
+In Spark SQL, when using the structured streaming sink with `OutputMode.Update`, the default is `upsert` rather than `index`: if `es.write.operation` is unset, the connector sets it to `upsert`, and any explicitly configured value other than `upsert` is rejected. This override is specific to `OutputMode.Update`; other output modes use the `index` default documented above.
+::::
+
+
+::::{note}
 Added in 2.1.
 ::::
 
