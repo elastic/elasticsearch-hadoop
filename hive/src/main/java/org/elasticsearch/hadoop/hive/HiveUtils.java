@@ -35,8 +35,6 @@ import org.apache.hadoop.hive.serde2.io.TimestampWritable;
 import org.apache.hadoop.hive.serde2.objectinspector.ObjectInspector;
 import org.apache.hadoop.hive.serde2.objectinspector.ObjectInspectorFactory;
 import org.apache.hadoop.hive.serde2.objectinspector.StandardStructObjectInspector;
-import org.apache.hadoop.hive.serde2.objectinspector.StructObjectInspector;
-import org.apache.hadoop.hive.serde2.typeinfo.StructTypeInfo;
 import org.apache.hadoop.hive.serde2.typeinfo.TypeInfo;
 import org.apache.hadoop.hive.serde2.typeinfo.TypeInfoUtils;
 import org.elasticsearch.hadoop.cfg.Settings;
@@ -69,10 +67,6 @@ abstract class HiveUtils {
         }
 
         return ObjectInspectorFactory.getStandardStructObjectInspector(columnNames, inspectors);
-    }
-
-    static StructTypeInfo typeInfo(StructObjectInspector inspector) {
-        return (StructTypeInfo) TypeInfoUtils.getTypeInfoFromObjectInspector(inspector);
     }
 
     /**

@@ -18,6 +18,8 @@
  */
 package org.elasticsearch.hadoop.hive;
 
+import java.net.URI;
+import java.net.URISyntaxException;
 import java.util.Arrays;
 import java.util.Map;
 import java.util.Properties;
@@ -26,6 +28,8 @@ import org.apache.commons.logging.Log;
 import org.apache.commons.logging.LogFactory;
 import org.apache.hadoop.conf.Configuration;
 import org.apache.hadoop.hive.metastore.HiveMetaHook;
+import org.apache.hadoop.hive.metastore.api.SerDeInfo;
+import org.apache.hadoop.hive.metastore.api.Table;
 import org.apache.hadoop.hive.ql.metadata.DefaultStorageHandler;
 import org.apache.hadoop.hive.ql.plan.TableDesc;
 import org.apache.hadoop.hive.serde2.AbstractSerDe;
@@ -48,6 +52,7 @@ import org.elasticsearch.hadoop.security.User;
 import org.elasticsearch.hadoop.security.UserProvider;
 import org.elasticsearch.hadoop.util.Assert;
 import org.elasticsearch.hadoop.util.ClusterInfo;
+import org.elasticsearch.hadoop.util.encoding.HttpEncodingTools;
 
 import static org.elasticsearch.hadoop.hive.HiveConstants.COLUMNS;
 import static org.elasticsearch.hadoop.hive.HiveConstants.COLUMNS_TYPES;
@@ -83,6 +88,56 @@ public class EsStorageHandler extends DefaultStorageHandler {
     public HiveMetaHook getMetaHook() {
         //TODO: add metahook support
         return null;
+    }
+
+    /**
+     * Hive 4's default authorization URI concatenates arbitrary table properties, including
+     * query JSON and credentials. Identify the table and its configured targets instead.
+     * No @Override here because Hive 3 does not declare this method.
+     */
+    public URI getURIForAuth(Table table) throws URISyntaxException {
+        Properties props = new Properties();
+        SerDeInfo serde = table.getSd() == null ? null : table.getSd().getSerdeInfo();
+        if (serde != null && serde.getParameters() != null) {
+            props.putAll(serde.getParameters());
+        }
+        // Match the precedence in Hive's TableDesc and in configureJobConf.
+        if (table.getParameters() != null) {
+            props.putAll(table.getParameters());
+        }
+        Settings settings = HadoopSettingsManager.loadFrom(props);
+        if (getConf() != null) {
+            // HadoopSettings adds request headers to its configuration. Leave the caller's configuration untouched.
+            Settings defaults = HadoopSettingsManager.loadFrom(new Configuration(getConf()));
+            settings = new CompositeSettings(Arrays.asList(settings, defaults));
+        }
+
+        return new URI("esstoragehandler://hive/catalog=" + encode(table.getCatName())
+                + "/db=" + encode(table.getDbName()) + "/table=" + encode(table.getTableName())
+                + "/nodes=" + encodeEndpoint(settings.getNodes()) + "/port=" + settings.getPort()
+                + "/ssl=" + settings.getNetworkSSLEnabled() + "/prefix=" + encodeEndpoint(settings.getNodesPathPrefix())
+                + "/read=" + encodeResource(settings.getResourceRead()) + "/write=" + encodeResource(settings.getResourceWrite()));
+    }
+
+    private static String encodeEndpoint(String value) {
+        // Never propagate URL user info, query parameters or fragments into authorization logs.
+        if (value.contains("@") || value.contains("?") || value.contains("#")) {
+            throw new EsHadoopIllegalArgumentException("Use a node address and path prefix without credentials, query or fragment");
+        }
+        return encode(value);
+    }
+
+    private static String encodeResource(String resource) {
+        // Legacy resource expressions can also include the query inline.
+        if (resource == null) {
+            return "";
+        }
+        int query = resource.indexOf('?');
+        return encode(query < 0 ? resource : resource.substring(0, query));
+    }
+
+    private static String encode(String value) {
+        return value == null ? "" : HttpEncodingTools.encode(value).replace("+", "%20").replace("*", "%2A");
     }
 
     @Override

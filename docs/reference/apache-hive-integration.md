@@ -64,6 +64,18 @@ TBLPROPERTIES('es.resource' = 'radio/artists',
 
 
 
+## Storage handler authorization in Hive 4 [hive-storage-handler-authorization]
+
+When Hive requests a storage handler URI for authorization, for example during `CREATE TABLE`, the connector identifies the Hive table and its configured {{es}} targets. The following URI represents `sales.orders` in the `hive` catalog with `es.nodes=es1`, `es.resource=orders` and default connection settings.
+
+```
+esstoragehandler://hive/catalog=hive/db=sales/table=orders/nodes=es1/port=9200/ssl=false/prefix=/read=orders/write=orders
+```
+
+Values are percent-encoded within each path segment. The URI includes both read and write resources, which default to `es.resource`. Queries, passwords and HTTP headers are excluded. Use `es.nodes` for node addresses and the [authentication settings](/reference/configuration.md) for credentials.
+
+If your authorization plugin uses storage handler URI policies, review those policies before upgrading. This format replaces Hive's default concatenation of table properties. Hive table permissions and {{es}} index privileges still apply.
+
 ## Mapping [hive-alias]
 
 By default, elasticsearch-hadoop uses the Hive table schema to map the data in {{es}}, using both the field names and types in the process. There are cases however when the names in Hive cannot be used with {{es}} (the field name can contain characters accepted by {{es}} but not by Hive). For such cases, one can use the `es.mapping.names` setting which accepts a comma-separated list of mapped names in the following format: `Hive field name`:`Elasticsearch field name`

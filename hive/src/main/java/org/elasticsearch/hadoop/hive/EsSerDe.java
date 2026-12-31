@@ -31,18 +31,16 @@ import org.apache.hadoop.conf.Configuration;
 import org.apache.hadoop.hive.serde2.AbstractSerDe;
 import org.apache.hadoop.hive.serde2.SerDeException;
 import org.apache.hadoop.hive.serde2.SerDeStats;
+import org.apache.hadoop.hive.serde2.objectinspector.ListObjectInspector;
+import org.apache.hadoop.hive.serde2.objectinspector.MapObjectInspector;
 import org.apache.hadoop.hive.serde2.objectinspector.ObjectInspector;
+import org.apache.hadoop.hive.serde2.objectinspector.StructField;
 import org.apache.hadoop.hive.serde2.objectinspector.StructObjectInspector;
-import org.apache.hadoop.hive.serde2.typeinfo.ListTypeInfo;
-import org.apache.hadoop.hive.serde2.typeinfo.MapTypeInfo;
-import org.apache.hadoop.hive.serde2.typeinfo.StructTypeInfo;
-import org.apache.hadoop.hive.serde2.typeinfo.TypeInfo;
 import org.apache.hadoop.io.ArrayWritable;
 import org.apache.hadoop.io.MapWritable;
 import org.apache.hadoop.io.NullWritable;
 import org.apache.hadoop.io.Text;
 import org.apache.hadoop.io.Writable;
-import org.elasticsearch.hadoop.EsHadoopIllegalStateException;
 import org.elasticsearch.hadoop.cfg.CompositeSettings;
 import org.elasticsearch.hadoop.cfg.HadoopSettingsManager;
 import org.elasticsearch.hadoop.cfg.Settings;
@@ -56,6 +54,17 @@ public class EsSerDe extends AbstractSerDe {
 
     private static Log log = LogFactory.getLog(EsSerDe.class);
 
+    private static final boolean HAS_LEGACY_INITIALIZE = hasLegacyInitialize();
+
+    private static boolean hasLegacyInitialize() {
+        try {
+            AbstractSerDe.class.getMethod("initialize", Configuration.class, Properties.class);
+            return true;
+        } catch (NoSuchMethodException e) {
+            return false;
+        }
+    }
+
     private Configuration cfg;
     private Settings settings;
     private StructObjectInspector inspector;
@@ -64,7 +73,6 @@ public class EsSerDe extends AbstractSerDe {
     private final BytesArray scratchPad = new BytesArray(512);
     private final HiveType hiveType = new HiveType(null, null);
     private final HiveBytesArrayWritable result = new HiveBytesArrayWritable();
-    private StructTypeInfo structTypeInfo;
     private FieldAlias alias;
     private BulkCommand command;
 
@@ -78,8 +86,12 @@ public class EsSerDe extends AbstractSerDe {
     // implemented to actually get access to the raw properties
     @Override
     public void initialize(Configuration conf, Properties tbl, Properties partitionProperties) throws SerDeException {
+        // Hive 4 initializes the inherited column metadata here. Older Hive versions
+        // delegate back to our two-argument overload, which would recurse.
+        if (!HAS_LEGACY_INITIALIZE) {
+            super.initialize(conf, tbl, partitionProperties);
+        }
         inspector = HiveUtils.structObjectInspector(tbl);
-        structTypeInfo = HiveUtils.typeInfo(inspector);
         cfg = conf;
         List<Settings> settingSources = new ArrayList<>();
         settingSources.add(HadoopSettingsManager.loadFrom(tbl));
@@ -99,7 +111,7 @@ public class EsSerDe extends AbstractSerDe {
     }
 
 
-    @Override
+    // Required by Hive 3 and earlier, but no longer an override in Hive 4.
     public void initialize(Configuration conf, Properties tbl) throws SerDeException {
         initialize(conf, tbl, new Properties());
     }
@@ -115,7 +127,7 @@ public class EsSerDe extends AbstractSerDe {
             deserialize = wrapJsonData(blob);
         }
 
-        Object des = hiveFromWritable(structTypeInfo, deserialize, alias);
+        Object des = hiveFromWritable(inspector, deserialize, alias);
 
         if (trace) {
             log.trace(String.format("Deserialized [%s] to [%s]", blob, des));
@@ -127,14 +139,9 @@ public class EsSerDe extends AbstractSerDe {
     private Writable wrapJsonData(Writable blob) {
         Assert.isTrue(blob instanceof Text, "Property `es.output.json` is enabled, but returned data was not of type Text...");
 
-        switch (structTypeInfo.getCategory()) {
-            case STRUCT:
-                Map<Writable, Writable> mapContainer = new MapWritable();
-                mapContainer.put(jsonFieldName, blob);
-                return (Writable) mapContainer;
-            default:
-                throw new EsHadoopIllegalStateException("Could not correctly wrap JSON data for structural type " + structTypeInfo.getCategory());
-        }
+        MapWritable mapContainer = new MapWritable();
+        mapContainer.put(jsonFieldName, blob);
+        return mapContainer;
     }
 
     @Override
@@ -186,15 +193,14 @@ public class EsSerDe extends AbstractSerDe {
 
 
     @SuppressWarnings("unchecked")
-    static Object hiveFromWritable(TypeInfo type, Writable data, FieldAlias alias) {
+    static Object hiveFromWritable(ObjectInspector type, Writable data, FieldAlias alias) {
         if (data == null || data instanceof NullWritable) {
             return null;
         }
 
         switch (type.getCategory()) {
         case LIST: {// or ARRAY
-            ListTypeInfo listType = (ListTypeInfo) type;
-            TypeInfo listElementType = listType.getListElementTypeInfo();
+            ObjectInspector listElementType = ((ListObjectInspector) type).getListElementObjectInspector();
 
             ArrayWritable aw = (ArrayWritable) data;
 
@@ -207,30 +213,32 @@ public class EsSerDe extends AbstractSerDe {
         }
 
         case MAP: {
-            MapTypeInfo mapType = (MapTypeInfo) type;
+            MapObjectInspector mapType = (MapObjectInspector) type;
+            ObjectInspector keyType = mapType.getMapKeyObjectInspector();
+            ObjectInspector valueType = mapType.getMapValueObjectInspector();
             Map<Writable, Writable> mw = (Map<Writable, Writable>) data;
 
             Map<Object, Object> map = new LinkedHashMap<Object, Object>();
 
             for (Entry<Writable, Writable> entry : mw.entrySet()) {
-                map.put(hiveFromWritable(mapType.getMapKeyTypeInfo(), entry.getKey(), alias),
-                        hiveFromWritable(mapType.getMapValueTypeInfo(), entry.getValue(), alias));
+                map.put(hiveFromWritable(keyType, entry.getKey(), alias),
+                        hiveFromWritable(valueType, entry.getValue(), alias));
             }
 
             return map;
         }
         case STRUCT: {
-            StructTypeInfo structType = (StructTypeInfo) type;
-            List<String> names = structType.getAllStructFieldNames();
-            List<TypeInfo> info = structType.getAllStructFieldTypeInfos();
+            // StructTypeInfo's field getters changed return types in Hive 4 (ArrayList to List).
+            // Traverse the inspectors directly so the same bytecode works on both versions.
+            List<? extends StructField> fields = ((StructObjectInspector) type).getAllStructFieldRefs();
 
             // return just the values
-            List<Object> struct = new ArrayList<Object>();
+            List<Object> struct = new ArrayList<Object>(fields.size());
 
             MapWritable map = (MapWritable) data;
             Text reuse = new Text();
-            for (int index = 0; index < names.size(); index++) {
-                String esAlias = alias.toES(names.get(index));
+            for (StructField field : fields) {
+                String esAlias = alias.toES(field.getFieldName());
                 // check for multi-level alias
                 Writable result = map;
                 for (String level : StringUtils.tokenize(esAlias, ".")) {
@@ -240,7 +248,7 @@ public class EsSerDe extends AbstractSerDe {
                         break;
                     }
                 }
-                struct.add(hiveFromWritable(info.get(index), result, alias));
+                struct.add(hiveFromWritable(field.getFieldObjectInspector(), result, alias));
             }
             return struct;
         }
